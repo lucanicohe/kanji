@@ -242,6 +242,7 @@ main{max-width:780px;padding:30px 28px 40px;gap:18px}
 .n2GrammarLayout .pathRecallCard{flex:1 1 auto;height:auto;min-height:190px;max-height:34vh;padding:14px}
 .n2GrammarLayout .pathRecallCard .ans{font-size:clamp(18px,4vw,22px)!important;line-height:1.4;font-weight:650}
 .n2GrammarLayout .pathExample{flex:none;max-height:18vh;overflow:auto;margin:0;padding:8px 12px;font-size:clamp(16px,4vw,20px)}
+.n2GrammarLayout .pathMemoryRate{height:56px;flex:none;margin:0}.n2GrammarLayout .pathMemoryRate button{height:100%;padding:0}
 @media(min-width:601px){
  .n2KanjiLayout .pathMemoryCards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr;min-height:104px}
 }
@@ -1313,7 +1314,7 @@ Object.assign(COURSE_READINGS,{'文':'ぶん','入る':'はいる','表現':'ひ
 Object.entries(COURSE_READINGS).forEach(([w,r])=>{if(!VDATA.has(w))VDATA.set(w,{word:w,reading:r,meaning:FREQ_KMEAN[w]||'',group:'context'});else if(!VDATA.get(w).reading)VDATA.get(w).reading=r});
 const N2_WORD_POOL=[...new Set([...COURSE.flatMap(l=>l.words),...REPORT_WORDS.map(x=>x[0])])].filter(w=>VDATA.get(w)?.reading&&(VDATA.get(w)?.meaning||FREQ_KMEAN[w]));
 let C=S.coursePath||{level:0,phase:'kanji',wi:0,gi:0,ri:0,reviewQueue:[],retryWords:[],personalReviewed:[],showFurigana:true};
-C.personalReviewed=C.personalReviewed||[];C.retryWords=C.retryWords||[];C.reviewQueue=C.reviewQueue||[];C.retryQueue=C.retryQueue||[];C.grammarQueue=C.grammarQueue||[];C.grammarFlips=C.grammarFlips||{};C.levelStates=C.levelStates||{};C.modeTest=!!C.modeTest;C.testWordQueue=C.testWordQueue||[];C.completedLevels=Array.isArray(C.completedLevels)?C.completedLevels:[...Array(Math.max(0,C.level||0))].map((_,i)=>i+1);if(C.phase==='levelComplete'&&!C.completedLevels.includes(C.level+1))C.completedLevels.push(C.level+1);C.gqi=Number.isFinite(C.gqi)?C.gqi:0;C.readingQi=Number.isFinite(C.readingQi)?C.readingQi:0;C.wi=C.wi||0;C.gi=C.gi||0;C.ri=C.ri||0;C.showFurigana=C.showFurigana!==false;
+C.personalReviewed=C.personalReviewed||[];C.retryWords=C.retryWords||[];C.reviewQueue=C.reviewQueue||[];C.retryQueue=C.retryQueue||[];C.grammarQueue=C.grammarQueue||[];C.grammarFlips=C.grammarFlips||{};C.grammarOrder=C.grammarOrder||[];C.grammarStartedAt=Number.isFinite(C.grammarStartedAt)?C.grammarStartedAt:0;C.levelStates=C.levelStates||{};C.modeTest=!!C.modeTest;C.testWordQueue=C.testWordQueue||[];C.completedLevels=Array.isArray(C.completedLevels)?C.completedLevels:[...Array(Math.max(0,C.level||0))].map((_,i)=>i+1);if(C.phase==='levelComplete'&&!C.completedLevels.includes(C.level+1))C.completedLevels.push(C.level+1);C.gqi=Number.isFinite(C.gqi)?C.gqi:0;C.readingQi=Number.isFinite(C.readingQi)?C.readingQi:0;C.wi=C.wi||0;C.gi=C.gi||0;C.ri=C.ri||0;C.showFurigana=C.showFurigana!==false;
 if(C.phase==='grammarPractice'&&C.grammarQueue.some(x=>typeof x==='string')){C.grammarQueue=[];C.gqi=0}
 if(C.pending?.kind==='grammar'&&!Number.isFinite(C.pending.questionIndex)){C.pending=null;C.phase='grammarPractice';C.grammarQueue=[];C.gqi=0}
 if(C.pending?.kind==='courseDeepQuiz'){C.pending=null;C.wordDeep={};C.phase='kanji'}
@@ -1357,7 +1358,7 @@ function updatePathProgress(){
   pct+=(learned/Math.max(1,words.length))/3*100;
  }
  if(C.phase==='kanjiRetry')pct+=(C.ri/Math.max(1,(C.retryQueue||[]).length))/3*100;
- if(C.phase==='grammarLearn')pct+=(C.gi/Math.max(1,lvl.patterns.length))/3*100;
+ if(C.phase==='grammarLearn')pct+=(C.gi/Math.max(1,C.grammarOrder.length||lvl.patterns.length))/3*100;
  if(C.phase==='grammarPractice')pct+=(C.gqi/Math.max(1,(C.grammarQueue||[]).length||lvl.patterns.length))/3*100;
  if(C.phase==='read')pct+=((C.readingQi||0)/3)/3*100;
  bar.style.width=Math.min(100,pct)+'%';
@@ -1377,7 +1378,7 @@ function switchCourseMode(mode){
  if(!['kanji','grammarLearn','grammarPractice','read'].includes(mode))return;
  clearTimeout(courseAutoNextTimer);C.pending=null;C.currentCourseWord=null;C.ri=0;C.modeTest=mode==='kanji';
  if(mode==='kanji'){C.phase='kanji';C.wi=0;C.testWordQueue=n2Shuffle([...(COURSE[C.level]?.words||[])])}
- else if(mode==='grammarLearn'){C.phase='grammarLearn';C.gi=0;C.gqi=0;C.grammarFlips={};C.grammarQueue=[];C.testWordQueue=[]}
+ else if(mode==='grammarLearn'){C.phase='grammarLearn';C.gi=0;C.gqi=0;C.grammarFlips={};C.grammarOrder=[...(COURSE[C.level]?.patterns||[])];C.grammarStartedAt=0;C.grammarQueue=[];C.testWordQueue=[]}
  else if(mode==='grammarPractice'){C.phase='grammarPractice';C.gqi=0;prepareGrammarPractice();C.testWordQueue=[]}
  else {C.phase='read';C.readingQi=0;C.testWordQueue=[]}
  saveCourse();drawCourse();
@@ -1467,7 +1468,7 @@ function chooseActiveCourseWord(active){
 function recordCourse(id,ok,elapsed){
  const a=CS.answers[id]||(CS.answers[id]={n:0,ok:0,ms:0});a.n++;a.ok+=ok?1:0;a.ms+=elapsed||0;
  if(!ok)CS.errors[id]=(CS.errors[id]||0)+1;const r=ok?Math.min(3,(CS.reps[id]||0)+1):0;CS.reps[id]=r;
- CS.due[id]=Date.now()+(ok?[1,3,7][r-1]:1)*864e5;CS.seen[id]=Date.now();saveCourse();
+ CS.due[id]=Date.now()+(ok?[1,3,7][r-1]:1)*864e5;CS.seen[id]=Date.now();window.kmEv&&window.kmEv(['c',id,ok?1:0,Math.round(elapsed||0)]);saveCourse();
 }
 function adjustMeaningRecall(id,remembered){
  const a=CS.answers[id]||(CS.answers[id]={n:0,ok:0,ms:0});a.meaning=a.meaning||{n:0,ok:0};a.meaning.n++;a.meaning.ok+=remembered?1:0;
@@ -1516,7 +1517,7 @@ function finishKanjiPass(){
  const required=[...new Set([...lvl.words,...C.reactivatedWords])],missing=required.filter(w=>courseWordStage(w)<3);
  if(missing.length){C.phase='kanji';saveCourse();drawCourse();return}
  C.reviewQueue=[];C.ri=0;C.reviewBeforeGrammar=false;
- C.phase='grammarLearn';C.gi=0;C.grammarQueue=[];C.grammarFlips={};saveCourse();drawCourse();
+ C.phase='grammarLearn';C.gi=0;C.grammarQueue=[];C.grammarFlips={};C.grammarOrder=[...lvl.patterns];C.grammarStartedAt=0;saveCourse();drawCourse();
 }
 function prepareGrammarPractice(){
  C.grammarQueue=n2Shuffle(GRAMMAR_DRILLS[C.level]||[]);C.gqi=0;
@@ -1534,7 +1535,8 @@ function drawCourse(){
   const word=chooseActiveCourseWord(ready);C.currentCourseWord=word;saveCourse();renderVocab(word);return;
  }
  if(C.phase==='grammarLearn'){
-  if(C.gi>=lvl.patterns.length){C.phase='grammarPractice';prepareGrammarPractice();saveCourse();drawCourse();return}renderGrammarLesson(lvl.patterns[C.gi]);return;
+  const order=C.grammarOrder.length?C.grammarOrder:lvl.patterns;
+  if(C.gi>=order.length){C.phase='grammarPractice';C.gi=0;C.grammarOrder=[];prepareGrammarPractice();saveCourse();drawCourse();return}renderGrammarLesson(order[C.gi]);return;
  }
  if(C.phase==='grammarPractice'){
   if(C.grammarQueue.length&&typeof C.grammarQueue[0]==='string'){C.grammarQueue=[];C.gqi=0}
@@ -1615,18 +1617,22 @@ function grammarCourseMeaning(pattern,fallback){return ({
  'をもとに':'based on','に関して':'regarding; concerning',
  '恐れがある':'there is a risk that','に違いない':'must be; surely'
 }[pattern]||fallback)}
-function advanceGrammarLesson(){
- if(C.phase!=='grammarLearn')return;C.gi++;
- if(C.gi>=COURSE[C.level].patterns.length){C.gi=0;C.phase='grammarPractice';prepareGrammarPractice()}
+function rateGrammarLesson(pattern,easy){
+ const elapsed=Date.now()-(C.grammarStartedAt||Date.now()),id='g:'+pattern;
+ let order=C.grammarOrder.length?C.grammarOrder.slice():[...(COURSE[C.level]?.patterns||[])];
+ const times=order.filter(x=>x===pattern).length;
+ recordCourse(id,easy,elapsed);C.gi++;if(!easy&&times<2)order.push(pattern);
+ C.grammarFlips[pattern]=false;C.grammarStartedAt=0;C.grammarOrder=order;
+ if(C.gi>=order.length){C.gi=0;C.phase='grammarPractice';C.grammarOrder=[];prepareGrammarPractice()}
  saveCourse();drawCourse();
 }
 function renderGrammarLesson(pattern){
  const x=GC.find(y=>y.w===pattern)||GC.find(y=>y.a===pattern);if(!x){C.gi++;drawCourse();return}
- pathFrame('Level '+(C.level+1)+' · Grammar '+(C.gi+1)+' / 2','文法 '+(C.gi+1)+' / 2','');q('pathScr').classList.add('n2GrammarScreen');q('pathBox').classList.add('n2GrammarLayout');
+ pathFrame('Level '+(C.level+1)+' · Grammar '+(C.gi+1)+' / '+(C.grammarOrder.length||COURSE[C.level].patterns.length),'文法 '+(C.gi+1)+' / '+(C.grammarOrder.length||COURSE[C.level].patterns.length),'');q('pathScr').classList.add('n2GrammarScreen');q('pathBox').classList.add('n2GrammarLayout');
  const tag=el('div','pathBadgeRow');addFreqBadge(tag,pattern,'d','g');q('pathBox').append(tag);
  const form=el('div','pathGrammar');form.innerHTML=grammarPatternHtml(x.a);q('pathBox').append(form);
- const shown=!!C.grammarFlips[pattern],flip=el('button','flip meaning pathRecallCard n2GrammarFlip'+(shown?' open':''));flip.type='button';flip.append(el('span','label','意味'),el('span',shown?'ans':'hint',shown?grammarCourseMeaning(pattern,x.fb):'？'));flip.onclick=()=>{if(shown)return;C.grammarFlips[pattern]=true;saveCourse();drawCourse()};q('pathBox').append(flip);
- if(shown){const example=el('div','pathExample');example.innerHTML=grammarSentenceHtml(x.q.replace('（　）','@@GRAMMAR_FORM@@'),x.a);q('pathBox').append(example);scheduleCourseAction(2200,advanceGrammarLesson)}
+ const shown=!!C.grammarFlips[pattern],flip=el('button','flip meaning pathRecallCard n2GrammarFlip'+(shown?' open':''));flip.type='button';flip.append(el('span','label','意味'),el('span',shown?'ans':'hint',shown?grammarCourseMeaning(pattern,x.fb):'？'));flip.onclick=()=>{if(shown)return;C.grammarFlips[pattern]=true;C.grammarStartedAt=Date.now();saveCourse();drawCourse()};q('pathBox').append(flip);
+ if(shown){if(!C.grammarStartedAt)C.grammarStartedAt=Date.now();const example=el('div','pathExample');example.innerHTML=grammarSentenceHtml(x.q.replace('（　）','@@GRAMMAR_FORM@@'),x.a);q('pathBox').append(example);const rate=el('div','rate pathMemoryRate');rate.append(pathButton('忘れた',()=>rateGrammarLesson(pattern,false),'f'),pathButton('できた',()=>rateGrammarLesson(pattern,true),'e'));q('pathBox').append(rate)}
 }
 function grammarTestSentence(pattern,lvl){
  lvl=COURSE.find(l=>l.patterns.includes(pattern))||lvl;
@@ -1676,14 +1682,29 @@ function appendMarkedChoices(parent,choices,correctIndex,selectedIndex,type='jp'
  });
  parent.append(grid);return grid;
 }
+function markPendingChoices(grid,correctIndex,selectedIndex){
+ if(!grid)return false;const buttons=[...grid.querySelectorAll('.pathOption')];if(!buttons.length)return false;
+ buttons.forEach((b,i)=>{b.classList.remove('good','bad');if(i===correctIndex)b.classList.add('good');if(i===selectedIndex&&i!==correctIndex)b.classList.add('bad');b.disabled=true});return true;
+}
 function renderPending(){
- const p=C.pending;if(!p)return;let title,stage;
- if(p.kind==='vocab'){stage=p.origin==='review'?'Review · Vocabulary':levelStage(p.origin);title='漢字 · 読みと意味';}
- else if(p.kind==='courseWordQuiz'){stage=levelStage('kanji');title='Stage '+(p.stage+3)+' / 5';}
- else if(p.kind==='grammar'){stage=p.review?'Grammar review':levelStage('grammarPractice')}
- else if(p.kind==='reading'){stage=levelStage('read')}
- pathFrame(stage||levelStage(),'', '',p.kind==='courseWordQuiz'||(p.kind==='vocab'&&p.mode!=='reading'));
+ const p=C.pending;if(!p)return;
+ const keepQuestion=['courseWordQuiz','grammar','reading'].includes(p.kind)||(p.kind==='vocab'&&p.mode!=='reading');
+ if(keepQuestion||(p.kind==='vocab'&&p.mode==='reading'&&p.step==='done')){
+  let grids=[...q('pathBox').querySelectorAll('.pathChoices')];
+  if(!grids.length){
+   if(p.kind==='courseWordQuiz')renderVocab(p.word,{testMode:!!C.modeTest});
+   else if(p.kind==='grammar')renderGrammarQuestion(p.review?p.pattern:{answer:p.pattern,sentence:p.sentence},!!p.review);
+   else if(p.kind==='reading')renderReading(COURSE[p.level]);
+   else if(p.kind==='vocab')renderVocab(p.word,{review:p.origin==='review'});
+   grids=[...q('pathBox').querySelectorAll('.pathChoices')];
+  }
+  const grid=grids[grids.length-1];
+  if(p.kind==='vocab'&&p.mode==='reading'&&p.step==='done')markPendingChoices(grid,p.meaningCorrectIndex,p.meaningSelectedIndex);
+  else markPendingChoices(grid,p.correctIndex,p.selectedIndex);
+  scheduleCourseAction(p.kind==='reading'?4500:p.kind==='grammar'?1400:p.kind==='vocab'&&p.mode==='reading'?1200:1300,advancePending);return;
+ }
  if(p.kind==='vocab'&&p.mode==='reading'&&p.step==='meaning'){
+  pathFrame(p.origin==='review'?'Review · Vocabulary':levelStage(p.origin),'','',true);
   const badge=el('div','pathBadgeRow');addFreqBadge(badge,p.word,'d',VDATA.get(p.word)?.group||'freq');q('pathBox').append(badge);
   q('pathBox').append(el('div','pathResult '+(p.readingOk?'ok':'no'),p.readingOk?'✓ 読み':'✗ 読み'));
   q('pathBox').append(el('div','pathWordSmall',p.word+'　'+p.readingAnswer));
@@ -1692,42 +1713,6 @@ function renderPending(){
   const grid=el('div','pathChoices');p.meaningChoices.forEach((choice,i)=>{const b=pathButton((i+1)+'　'+choice,()=>answerWordMeaning(i),'pathOption');grid.append(b)});q('pathBox').append(grid);
   pathStarted=Date.now();return;
  }
- if(p.kind==='vocab'&&p.mode==='reading'){
-  const badge=el('div','pathBadgeRow');addFreqBadge(badge,p.word,'d',VDATA.get(p.word)?.group||'freq');q('pathBox').append(badge);
-  q('pathBox').append(el('div','pathResult '+(p.readingOk?'ok':'no'),p.readingOk?'✓ 読み正解':'✗ 読み不正解'));
-  appendMarkedChoices(q('pathBox'),p.readingChoices,p.readingCorrectIndex,p.readingSelectedIndex,'kana');
-  q('pathBox').append(el('div','pathResult '+(p.meaningOk?'ok':'no'),p.meaningOk?'✓ 意味正解':'✗ 意味不正解'));
-  appendMarkedChoices(q('pathBox'),p.meaningChoices,p.meaningCorrectIndex,p.meaningSelectedIndex,'english');
-  q('pathBox').append(el('div','pathWordSmall',p.word+'　'+p.readingAnswer));
-  q('pathBox').append(el('p','pathMeaning',p.meaning||'Meaning not in the supplied word data.'));
-  pathStarted=Date.now();scheduleCourseAction(p.ok?900:1500,advancePending);return;
- }
- if(p.kind==='reading'){
-  const lvl=COURSE[p.level],question=courseReadingQuestions(lvl)[p.questionIndex||0],result=el('div','pathResult '+(p.ok?'ok':'no'),p.ok?'✓ 正解':'✗ 不正解');
-  result.setAttribute('role','status');q('pathBox').append(result);renderPathPassage(lvl);
-  const ask=el('div','n2ReadingQuestion');ask.append(el('div','n2QuestionLabel','設問 '+((p.questionIndex||0)+1)+' / '+(p.questionTotal||courseReadingQuestions(lvl).length)),el('div','n2QuestionPrompt',question.prompt));q('pathBox').append(ask);
-  appendMarkedChoices(q('pathBox'),p.choices,p.correctIndex,p.selectedIndex,'jp');
-  const fb=el('div','pathFeedback'),why=el('p','pathMeaning');why.innerHTML=passageHtml(p.explain||lvl.why,[]);fb.append(why);q('pathBox').append(fb);
-  pathStarted=Date.now();scheduleCourseAction(4500,advancePending);return;
- }
- const result=el('div','pathResult '+(p.ok?'ok':'no'),p.ok?'✓ 正解':'✗ 不正解');result.setAttribute('role','status');q('pathBox').append(result);
- if(p.choices?.length)appendMarkedChoices(q('pathBox'),p.choices,p.correctIndex,p.selectedIndex,p.kind==='grammar'?'grammar':p.kind==='vocab'&&p.mode==='meaning'?'jp':p.kind==='reading'?'jp':'english');
- const fb=el('div','pathFeedback');
- if(p.kind==='vocab'){
-  const badge=el('div','pathBadgeRow');addFreqBadge(badge,p.word,'d',VDATA.get(p.word)?.group||'freq');fb.append(badge);
-  fb.append(el('h3','',p.word+'　'+(VDATA.get(p.word)?.reading||p.answer)));
-  fb.append(el('p','pathMeaning',p.meaning||'Meaning not in the supplied word data.'));
- }else if(p.kind==='grammar'){
-  const x=GC.find(y=>y.w===p.pattern)||GC.find(y=>y.a===p.pattern),form=el('h3','');form.innerHTML=grammarPatternHtml(p.pattern);fb.append(form);
-  fb.append(el('p','pathMeaning',p.explain||x.fb));const ex=el('div','pathExample');ex.innerHTML=passageHtml((p.sentence||x.q).replace('（　）',p.pattern),[]);fb.append(ex);
- }else if(p.kind==='reading'){
-  const why=el('p','pathMeaning');why.innerHTML=passageHtml(p.explain||COURSE[p.level].why,[]);fb.append(why);
- }else{
-  fb.append(el('p','pathMeaning',p.meaning||p.answer||''));
- }
- q('pathBox').append(fb);
- pathStarted=Date.now();
- scheduleCourseAction(p.kind==='reading'?2800:p.kind==='grammar'?1400:1300,advancePending);
 }
 function advancePending(){
  const p=C.pending;if(!p||p.kind==='vocab'&&p.step==='meaning')return;C.pending=null;
@@ -1788,17 +1773,18 @@ kmEv(['k',w.k,r==='easy'?1:0,st(w.k),m,Date.now()-t0,tR,tM,x])}catch(e){}return 
 q('reset').addEventListener('click',()=>kmEv(['x','reset']));
 document.addEventListener('visibilitychange',()=>{kmEv(['v',document.hidden?0:1]);if(document.hidden)flush()});addEventListener('pagehide',flush);
 kmEv(['s',innerWidth,innerHeight,'ontouchstart' in window?1:0,new Date().getTimezoneOffset()]);
-const ABOUT="Study log from a self-made JLPT N2 kanji app (exam 2026-12-06). Purpose: use it to improve the app. Rows in events are arrays, first value = unix seconds. ['k',word,right(1/0),stageBefore(-2 red+help,-1 red,0 black,1 hiragana,2 spelling,3 done),mode(flip|pick|spell|deep|cold),msTotal,msUntilReadingFlipped,msUntilMeaningFlipped,extra] = kanji-mode card; extra = wrong option he picked (pick/spell) or {sp:1 or his typed spelling,mp:1 or the wrong meaning he picked} (deep). ['r',itemId,word,qtype(r=read the kanji,m=sentence meaning,d=N2 exam drill with id prefix k=kanji reading o=kanji choice w=word formation p=paraphrase g=grammar meaning),right,ms,wrongChoice,tappedWords[]] = reading mode. ['s',w,h,touch,tzOffsetMin] session start. ['m',screen] mode switch. ['v',1/0] tab visible/hidden. ['x',action]. summary = per day, per word and per reading item totals (n=tries, f=forgot or wrong, ms=avg ms, conf=what he mixed it up with, lk=words he looked up).";
+const ABOUT="On-device study log for the JLPT N2 app (exam 2026-12-06). Events are arrays; first value = unix seconds. ['k',word,right(1/0),stageBefore,mode,msTotal,msUntilReadingFlipped,msUntilMeaningFlipped,extra] = original Kanji Memory card. ['r',itemId,word,qtype,right,ms,wrongChoice,tappedWords[]] = original reading/drill mode. ['c',itemId,right(1/0),ms] = N2 course vocabulary, grammar, or reading answer/rating. ['s',w,h,touch,tzOffsetMin] session start. ['m',screen] mode switch. ['v',1/0] tab visible/hidden. ['x',action]. Data stays in this browser until exported; vocabulary and grammar results update local spaced-review and word-priority state.";
 const dk=t=>{const d=new Date(t*1000);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const inc=(o,k)=>{o[k]=(o[k]||0)+1};
-function sum(){const D={},Wd={},R={},LK={};let last=0;
-L.ev.forEach(e=>{const t=e[0],ty=e[1];if(ty!=='k'&&ty!=='r')return;const d=D[dk(t)]||(D[dk(t)]={cards:0,miss:0,read:0,readOk:0,sec:0});if(last&&t-last<=120)d.sec+=t-last;last=t;
-if(ty==='k'){d.cards++;const bad=!e[3];if(bad)d.miss++;const w=Wd[e[2]]||(Wd[e[2]]={n:0,f:0,ms:0,conf:{}});w.n++;w.ms+=e[6]||0;if(bad){w.f++;const x=e[9];if(typeof x==='string')inc(w.conf,x);else if(x){if(x.sp!==1)inc(w.conf,'sp:'+x.sp);if(x.mp!==1)inc(w.conf,'m:'+x.mp)}}}
-else{d.read++;if(e[5])d.readOk++;const k=e[2]+':'+e[3]+':'+e[4],r=R[k]||(R[k]={w:e[3],t:e[4],n:0,f:0,ms:0,conf:{},lk:{}});r.n++;r.ms+=e[6]||0;if(!e[5]){r.f++;if(e[7])inc(r.conf,e[7])}(e[8]||[]).forEach(x=>{inc(r.lk,x);inc(LK,x)})}});
+function sum(){const D={},Wd={},R={},LK={},Cr={};let last=0;
+L.ev.forEach(e=>{const t=e[0],ty=e[1];if(ty!=='k'&&ty!=='r'&&ty!=='c')return;const d=D[dk(t)]||(D[dk(t)]={cards:0,miss:0,read:0,readOk:0,course:0,courseMiss:0,sec:0});if(last&&t-last<=120)d.sec+=t-last;last=t;
+if(ty==='k'){d.cards++;const bad=!e[3];if(bad)d.miss++;const w=Wd[e[2]]||(Wd[e[2]]={n:0,f:0,ms:0,conf:{}});w.n++;w.ms+=e[6]||0;if(bad){w.f++;const x=e[9];if(typeof x==='string')inc(w.conf,x);else if(x){if(x.sp!==1)inc(w.conf,'sp:'+x.sp);if(x.mp!==1)inc(w.conf,'m:'+x.mp)}};return}
+if(ty==='c'){d.course++;if(!e[3])d.courseMiss++;const c=Cr[e[2]]||(Cr[e[2]]={n:0,f:0,ms:0});c.n++;c.f+=e[3]?0:1;c.ms+=e[4]||0;return}
+d.read++;if(e[5])d.readOk++;const k=e[2]+':'+e[3]+':'+e[4],r=R[k]||(R[k]={w:e[3],t:e[4],n:0,f:0,ms:0,conf:{},lk:{}});r.n++;r.ms+=e[6]||0;if(!e[5]){r.f++;if(e[7])inc(r.conf,e[7])}(e[8]||[]).forEach(x=>{inc(r.lk,x);inc(LK,x)})});
 Object.values(D).forEach(d=>d.min=Math.round(d.sec/60));
 const top=(o,n)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Object.assign(v,{ms:Math.round(v.ms/v.n)})]).sort((a,b)=>b[1].f-a[1].f||b[1].n-a[1].n).slice(0,n));
-return{days:D,kanjiWords:top(Wd,45),reading:top(R,45),mostLookedUp:Object.fromEntries(Object.entries(LK).sort((a,b)=>b[1]-a[1]).slice(0,25))}}
-const rep=full=>({about:ABOUT,app:'Kanji Memory',v:1,exported:new Date().toISOString(),device:L.id,summary:sum(),events:full?L.ev:L.ev.slice(-250)});
+return{days:D,kanjiWords:top(Wd,45),reading:top(R,45),courseItems:top(Cr,60),mostLookedUp:Object.fromEntries(Object.entries(LK).sort((a,b)=>b[1]-a[1]).slice(0,25))}}
+const rep=full=>({about:ABOUT,app:'JLPT N2 Study',v:2,exported:new Date().toISOString(),device:L.id,summary:sum(),events:full?L.ev:L.ev.slice(-250)});
 window.kmRep=rep;
 const st=t=>{q('xSt').textContent=t;setTimeout(()=>{q('xSt').textContent=''},2500)};
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return 1}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=0;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}}
