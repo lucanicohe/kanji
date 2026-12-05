@@ -353,6 +353,25 @@ main{max-width:780px;padding:30px 28px 40px;gap:18px}
 #testScr .bub{width:2.1em;height:1.35em;border:1px solid var(--ink);border-radius:50%;font-size:.6em;line-height:1.2em;text-align:center;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 #testScr .bub.on{background:#000;border-color:#000;color:#000}
 @media (max-width:520px){#testScr{--fs:17px}#testScr .tpg{padding:26px 14px 44px}#testScr .shblocks{grid-template-columns:1fr}}
+
+#testScr .rp{border:1px solid #000;padding:.6em .8em;margin:.3em 0 1em;line-height:1.95;white-space:pre-wrap;font-size:.95em}
+#testScr .rp[hidden]{display:none}
+#testScr mark.sg{background:#ffe94d;color:inherit;padding:0}
+#testScr .ev{border-bottom:2px solid #d00}
+#testScr .tg{font:.68em var(--gothic);color:#777;margin-left:.4em;white-space:nowrap}
+#testScr .hub .tcb{align-items:stretch}
+#testScr .hub .c1{text-align:center;margin-bottom:.8em}
+#testScr .hub .tl{display:table;margin:.45em 0}
+#testScr .stats,#testScr .plan,#testScr .kst,#testScr .adv{font-size:.82em;line-height:1.7;margin:.4em 0}
+#testScr .adv{border:1px solid #d00;color:#d00;padding:.5em .7em;text-align:left;margin:.8em 0}
+#testScr .plan{border:1px solid #000;padding:.5em .7em}
+#testScr .bar{height:10px;border:1px solid #000;position:relative;margin:.3em 0 .5em}
+#testScr .bar i{display:block;height:100%;background:#000}
+#testScr .bar b{position:absolute;left:67%;top:-4px;bottom:-4px;border-left:2px solid #d00}
+#testScr .rules{margin:.4em 0 .6em;padding-left:1.4em;font-size:.88em;line-height:1.6}
+#testScr .rules li{margin:0 0 .5em}#testScr .rules span{font:.9em var(--gothic);color:#222}
+#testScr .hub .c1{letter-spacing:.05em;font-size:1.05em}
+#testScr .vd{font-weight:700;font-size:1.05em;text-align:center}#testScr .vd.pass{color:#2d6a1f;border-color:#2d6a1f}#testScr .vd.bl{color:#b36b00;border-color:#b36b00}
 </style>
 </head>
 <body>
@@ -443,6 +462,8 @@ main{max-width:780px;padding:30px 28px 40px;gap:18px}
     <button class="pathKanjiLink" id="courseKanji" type="button">Original Kanji Memory</button>
     <button class="pathKanjiLink" id="courseScaled" type="button">Scaled words</button>
     <button class="pathKanjiLink" id="courseTest" type="button">Test mode</button>
+    <button class="pathKanjiLink" id="courseReading" type="button">Reading improvements</button>
+    <button class="pathKanjiLink" id="courseMini" type="button">Mini test</button>
   </div>
 </section>
 </div>
@@ -2153,7 +2174,7 @@ function exampleNode(){
  return ex;
 }
 function renderBooklet(parent){
- let pn=T.kind==='v'?1:7;
+ let pn=T.kind==='g'?7:1;
  T.t.sections.forEach(sec=>{
   let pg=bookPage(T.t.sp.part,pn++);parent.append(pg.wr);
   const place=node=>{
@@ -2277,7 +2298,239 @@ function submit(){
  b.append(e2.wr);
  fit();top();
 }
+
+// ===== READING IMPROVEMENTS (passages + questions already in this file; adds strategy, trap labels, tracking) =====
+TS.rd=TS.rd||{};['hist'].forEach(k=>TS.rd[k]=TS.rd[k]||[]);['items','kind','tags'].forEach(k=>TS.rd[k]=TS.rd[k]||{});
+const KL={short:'短文',mid:'中文',integrated:'統合理解',long:'長文',info:'情報検索',gist:'要旨(英)'};
+const TGT={short:150,mid:220,integrated:300,long:420,info:240,gist:100};
+const RDIR={short:'次の文章を読んで、後の問いに答えなさい。答えは、１・２・３・４から最もよいものを一つ選びなさい。',integrated:'次のAとBの文章を読んで、後の問いに答えなさい。答えは、１・２・３・４から最もよいものを一つ選びなさい。',info:'次の案内を読んで、後の問いに答えなさい。答えは、１・２・３・４から最もよいものを一つ選びなさい。',gist:'次の文章を読んで、筆者の言いたいこととして最もよいものを、１・２・３・４から一つ選びなさい。（選択肢は英語）'};
+RDIR.mid=RDIR.long=RDIR.short;
+const RU=[];
+N2_SAMPLE_READINGS.forEach((x,i)=>RU.push({id:'r'+i,kind:x.kind,jp:x.jp,qs:[{p:x.prompt,o:x.options,a:+x.answer,w:x.why},...(x.extraQuestions||[]).map(e=>({p:e.prompt,o:e.options,a:+e.answer,w:e.why}))]}));
+TEXT_POOL.forEach((x,i)=>{const w=Array.isArray(x.wen)?x.wen:[];if(w.length>=3)RU.push({id:'g'+i,kind:'gist',jp:x.jp,qs:[{p:'筆者の主張に最も近いものはどれか。',o:[x.a,...w.slice(0,3)],a:0,w:x.fb}]})});
+let RQF=true;
+const bgm=t=>{const a=[...String(t).replace(/[、。\s　「」]/g,'')],o=new Set();for(let i=0;i<a.length-1;i++)o.add(a[i]+a[i+1]);return o};
+const ovl=(o,t)=>{const a=bgm(o),b=bgm(t);if(!a.size)return 0;let c=0;a.forEach(x=>{if(b.has(x))c++});return c/a.size};
+const EXT=/(すべて|必ず|絶対|まったく|決して|いつも|常に|だけ|のみ|一切|全員|完全に|誰でも|いちばん|最も)/;
+const SIG=/(しかし|だが|ところが|ただし|つまり|要するに|このように|したがって|そのため|だから|大切なのは|重要なのは|必要がある|べきだ|べきではない|のではないだろうか|ではないだろうか|のではないか|といえる|と考えられる|と思う|と考える|なければならない|ことが大切だ|一方|むしろ|たとえば|それでも|もちろん)/g;
+const TAGT={ext:'言い過ぎ',nf:'本文にない',sw:'すり替え'};
+const tagOf=(o,jp)=>{const m=o.match(EXT);if(m&&!jp.includes(m[0]))return 'ext';return ovl(o,jp)<0.28?'nf':'sw'};
+const sents=jp=>jp.split(/(?<=[。\n])/).filter(x=>x.trim());
+function evidence(q,jp){const c=q.o[q.a];let best=null,bs=0;sents(jp).forEach(s=>{const v=ovl(c,s);if(v>bs){bs=v;best=s}});return bs>=0.15?best:null}
+function annotate(par,jp,evs){
+ sents(jp).forEach(s=>{
+  const w=evs.includes(s)?el('span','ev'):par;
+  s.split(SIG).forEach((x,i)=>{if(i%2===1)w.append(el('mark','sg',x));else w.append(document.createTextNode(x))});
+  if(w!==par)par.append(w);
+ });
+}
+const rdWeight=u=>u.qs.some((q,i)=>{const t=TS.rd.items[u.id+':'+i];return t&&t.ok<t.n})?3:(u.qs.some((q,i)=>!TS.rd.items[u.id+':'+i])?2:1);
+function pickUnits(kind,n,pool){
+ const c=(pool||RU).filter(u=>u.kind===kind),out=[];
+ while(out.length<n&&c.length){const ws=c.map(rdWeight);let r=Math.random()*ws.reduce((a,b)=>a+b,0),i=0;for(;i<c.length-1&&(r-=ws[i])>0;i++);out.push(c.splice(i,1)[0])}
+ return out;
+}
+const RM={short:['短文ドリル',[['short',4]]],mid:['中文ドリル',[['mid',3]]],hard:['統合・長文・情報検索',[['integrated',1],['long',1],['info',1]]],gist:['要旨トレーニング（英語選択肢）',[['gist',6]]],mock:['模擬読解（全タイプ）',[['short',2],['mid',2],['integrated',1],['long',1],['info',1]]]};
+function rdBuild(mode){
+ let groups=[];
+ if(mode==='miss'){
+  const mu=RU.filter(u=>u.qs.some((q,i)=>{const t=TS.rd.items[u.id+':'+i];return t&&t.ok<t.n}));
+  if(!mu.length)return null;
+  const by={};mu.forEach(u=>(by[u.kind]=by[u.kind]||[]).push(u));
+  groups=Object.keys(by).map(k=>({kind:k,units:SHF(by[k]).slice(0,4)}));
+ }else groups=RM[mode][1].map(([k,n])=>({kind:k,units:pickUnits(k,n)})).filter(g=>g.units.length);
+ let no=55;
+ groups.forEach(g=>g.units.forEach((u,ui)=>{
+  u.items=u.qs.map((q,qi)=>{const ch=SHF(q.o.map((t,i)=>({t,i})));return{no:no++,id:u.id+':'+qi,ch:ch.map(c=>c.t),ans:[ch.findIndex(c=>c.i===q.a)],k:'r',p:q.p,w:q.w,kind:u.kind,orig:q}});
+ }));
+ return{groups,startNo:55,endNo:no-1,sp:{title:mode==='miss'?'間違えた問題だけ':RM[mode][0],guide:Math.round(groups.reduce((a,g)=>a+g.units.length*TGT[g.kind],0)/60)},mode};
+}
+function rdQ(it,unit){
+ const d=el('div','qi');d.dataset.no=it.no;
+ const row=el('div','stem');row.append(el('span','qn',String(it.no)),document.createTextNode(it.p));d.append(row);d.append(chEl(it,true));
+ return d;
+}
+function rdRender(parent){
+ let pn=13;
+ T.t.groups.forEach(g=>g.units.forEach((u,ui)=>{
+  const pg=bookPage('読　解',pn++);parent.append(pg.wr);
+  if(ui===0){const d=el('div','tdir');d.append(el('b','tmn','【'+KL[g.kind]+'】'),el('span','tdt',RDIR[g.kind]));pg.body.append(d)}
+  const rp=el('div','rp');
+  if(review){const evs=u.items.map(it=>evidence(it.orig,u.jp)).filter(Boolean);annotate(rp,u.jp,evs)}else rp.textContent=u.jp;
+  const qs=u.items.map(it=>{const n=rdQ(it,u);if(review){const ok=it.ans.includes(ans[it.no]);const nt=el('div','note'+(ok?' okn':''));nt.textContent=(ok?'○ ':'✗ ')+'正解：'+FW[it.ans[0]]+'　'+(it.w||'');n.append(nt);
+   n.querySelectorAll('.cc').forEach((c,i)=>{if(!it.ans.includes(i)){c.append(el('span','tg','［'+TAGT[tagOf(it.ch[i],u.jp)]+'］'))}})}return n});
+  if(RQF&&!review){
+   qs.forEach(n=>pg.body.append(n));
+   rp.hidden=true;const t=tl('▼ 本文を読む（先に設問を読みましたか？）',()=>{rp.hidden=!rp.hidden});pg.body.append(t,rp);
+  }else{pg.body.append(rp);qs.forEach(n=>pg.body.append(n))}
+ }));
+}
+function rdHub(){
+ mount();review=false;T=null;ans={};scr.hidden=false;setSize();
+ const b=box();b.textContent='';
+ const o=newPage('tcover hub');const bd=el('div','tcb');o.p.append(bd);
+ bd.append(el('div','c1','読解トレーニング　Reading improvements'));
+ const h=TS.rd.hist.slice(-5),on=h.reduce((a,x)=>a+x.o,0),nn=h.reduce((a,x)=>a+x.n,0),pc=nn?Math.round(on/nn*100):0;
+ const st=el('div','stats');st.append(el('div','',nn?'直近'+h.length+'回：'+on+' / '+nn+'（'+pc+'%）　目標：3問中2問（67%）':'目標：3問中2問（67%）。まず下の順番でやってください。'));
+ const bar=el('div','bar');bar.append(el('i'),el('b'));bar.firstChild.style.width=pc+'%';st.append(bar);bd.append(st);
+ const ks=Object.keys(TS.rd.kind);if(ks.length){const k=el('div','kst');k.textContent='タイプ別：'+ks.map(x=>KL[x]+' '+TS.rd.kind[x].ok+'/'+TS.rd.kind[x].n).join('　');bd.append(k)}
+ const plan=el('div','plan');plan.innerHTML='<b>今日の順番（目安 約90分）</b><br>① 戦略シート 3分　② 短文ドリル　③ 結果の「クセ」を見る　④ 中文ドリル　⑤ 統合・長文・情報検索　⑥ 間違えた問題だけ　⑦ 模擬読解　※ 夜は復習だけ。';
+ bd.append(plan);
+ const list=el('div','hubrow');
+ list.append(tl('戦略シート（3分）',rdStrategy));
+ [['short','①'],['mid','②'],['hard','③'],['gist','④'],['mock','⑤']].forEach(([k])=>list.append(tl(RM[k][0],()=>rdStart(k))));
+ list.append(tl('間違えた問題だけ',()=>{if(!rdStart('miss'))alert_('まだ間違えた問題がありません。')}));
+ const tg=tl('設問先読み：'+(RQF?'ON':'OFF'),()=>{RQF=!RQF;rdHub()});list.append(tg);
+ bd.append(list);b.append(o.wr);top();
+}
+function alert_(m){const d=el('div','ec',m);const l=document.querySelector('#testScr .hubrow');if(l)l.append(d)}
+function rdStrategy(){
+ const b=box();b.textContent='';
+ const o=newPage('tcover hub');const bd=el('div','tcb');o.p.append(bd);
+ bd.append(el('div','c1','戦略シート　Strategy sheet'));
+ const R=[
+ ['設問を先に読む','Read the question first (20 sec) so you know what you are hunting for.'],
+ ['下線部の問題','The answer is in the sentence before or after the underlined part.'],
+ ['「筆者の考え」は最後','Writer\u2019s view: last paragraph, and the sentence after しかし／つまり／このように／大切なのは.'],
+ ['たとえば は読み飛ばす','Examples (たとえば) support the point; they are not the point.'],
+ ['選択肢を消す：3つの罠','言い過ぎ (すべて・必ず・だけ) ／ 本文にない ／ すり替え (same words, different meaning). Cross these out.'],
+ ['本文と同じ言葉が多い選択肢は危険','An option that copies passage words is often a trap. Check the meaning, not the words.'],
+ ['迷ったら印をつけて次へ','Never spend more than 2 minutes on one question.'],
+ ['統合理解','Before the options: note what A and B agree on, and where they differ.'],
+ ['情報検索','Tick each condition one by one (day of week, time, price, 税込, age). One missed condition = wrong answer.'],
+ ['時間配分','短文 2.5分／中文 3.5分／統合 5分／長文 7分／情報検索 4分 (per passage).']
+ ];
+ const ol=el('ol','rules');R.forEach(r=>{const li=el('li');li.append(el('b','',r[0]),el('br'),el('span','',r[1]));ol.append(li)});
+ bd.append(ol);
+ bd.append(tl('ドリルへ　→',rdHub));
+ b.append(o.wr);top();
+}
+function rdStart(mode){
+ setSize();const t=rdBuild(mode);if(!t)return false;
+ T={kind:'r',t,t0:Date.now(),mode};ans={};review=false;
+ const b=box();b.textContent='';
+ rdRender(b);
+ const end=newPage('tend');const eb=el('div','tcb tendb');end.p.append(eb);
+ eb.append(el('div','ec','このページで問題は終わりです。'));
+ const lf=el('div','ec');lf.id='tmLeft';eb.append(lf);
+ eb.append(tl('やめ。提出する。',rdSubmit));
+ b.append(end.wr);paintMarks();top();return true;
+}
+function rdSubmit(){
+ const sec=Math.round((Date.now()-T.t0)/1000);review=true;
+ let ok=0,tot=0;const bk={},tags={};
+ T.t.groups.forEach(g=>g.units.forEach(u=>u.items.forEach(it=>{
+  const good=it.ans.includes(ans[it.no]);tot++;if(good)ok++;
+  const k=bk[g.kind]||(bk[g.kind]={o:0,n:0});k.n++;if(good)k.o++;
+  const st=TS.rd.items[it.id]||(TS.rd.items[it.id]={n:0,ok:0});st.n++;if(good)st.ok++;
+  const ks=TS.rd.kind[g.kind]||(TS.rd.kind[g.kind]={n:0,ok:0});ks.n++;if(good)ks.ok++;
+  if(!good&&ans[it.no]!==undefined){const tg=tagOf(it.ch[ans[it.no]],u.jp);tags[tg]=(tags[tg]||0)+1;TS.rd.tags[tg]=(TS.rd.tags[tg]||0)+1}
+ })));
+ TS.rd.hist.push({o:ok,n:tot,sec,d:Date.now()});if(TS.rd.hist.length>40)TS.rd.hist.shift();tsv();
+ const b=box();b.textContent='';
+ const rp=newPage('tres');const bd=el('div','tcb tendb');rp.p.append(bd);
+ bd.append(el('div','ec big','成　績'),el('div','ec',T.t.sp.title),el('div','score',ok+' / '+tot));
+ const pc=Math.round(ok/tot*100);
+ bd.append(el('div','ec',pc+'%　·　'+Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒（目安 '+T.t.sp.guide+'分）　'+(pc>=67?'目標（67%）達成':'目標（67%）まであと '+(Math.ceil(tot*2/3)-ok)+'問')));
+ const t=el('div','rtab');Object.keys(bk).forEach(k=>{const r=el('div','rr');r.append(el('span','',KL[k]),el('span','',bk[k].o+' / '+bk[k].n));t.append(r)});bd.append(t);
+ const top1=Object.keys(tags).sort((a,c)=>tags[c]-tags[a])[0];
+ const adv={ext:'あなたのクセ：「言い過ぎ」の選択肢を選んでいます。すべて・必ず・だけ・まったく が入っていたら、まず消してください。',nf:'あなたのクセ：「本文に書いていない」選択肢を選んでいます。選ぶ前に、本文の中の根拠の文（赤い下線）を指で押さえてください。',sw:'あなたのクセ：本文と同じ言葉を使った「すり替え」を選んでいます。言葉が同じでも、意味が同じか確認してください。'};
+ if(top1)bd.append(el('div','adv',adv[top1]));
+ else if(ok<tot)bd.append(el('div','adv','解答しなかった問題があります。時間配分を見直してください。'));
+ bd.append(el('div','kst','見方：黄色＝結論や主張を示す言葉　赤い下線＝正解の根拠の文　［ ］＝間違いの種類'));
+ bd.append(tl('同じ設定でもう一度',()=>{if(!rdStart(T.mode))rdHub()}),tl('間違えた問題だけ',()=>{if(!rdStart('miss'))rdHub()}),tl('読解メニュー',rdHub));
+ b.append(rp.wr);
+ rdRender(b);paintMarks();
+ const all=T.t.groups.flatMap(g=>g.units.flatMap(u=>u.items));
+ scr.querySelectorAll('.qi').forEach(d=>{const no=+d.dataset.no,it=all.find(x=>x.no===no);
+  d.querySelectorAll('.cc').forEach(c=>{const i=+c.dataset.i;if(it.ans.includes(i))c.classList.add('rt');else if(ans[no]===i)c.classList.add('wr')});
+  if(ans[no]===undefined)d.classList.add('blank')});
+ top();
+}
+
+// ===== MINI TEST: 言語知識 10 + 読解 10, difficulty-weighted, scaled to 0-60 per section =====
+TS.mini=TS.mini||[];
+const MK=[[1,'新しい技術を','導入','する。','どうにゅう',['どうにゅ','とうにゅう','どにゅう'],'導入 introduce'],[2,'来週、大阪へ','出張','することになった。','しゅっちょう',['しゅちょう','しゅっちょ','じゅっちょう'],'出張 business trip'],[2,'チームの勝利に','貢献','した。','こうけん',['こけん','ごうけん','こうげん'],'貢献 contribute'],[2,'全体の状況を','把握','する。','はあく',['はわく','ばあく','はあぐ'],'把握 grasp'],[2,'この地域では人口の減少が','著しい','。','いちじるしい',['いちじるい','いじちるしい','いちじろしい'],'著しい remarkable'],[3,'お互いに','妥協','して、案をまとめた。','だきょう',['だっきょう','たきょう','だぎょう'],'妥協 compromise'],[2,'計画の','概要','を説明する。','がいよう',['がいよ','かいよう','がいほう'],'概要 outline'],[2,'最近は外食をする人が減る','傾向','にある。','けいこう',['けこう','けいごう','げいこう'],'傾向 tendency']];
+const MO=[[1,'予定を','へんこう','してください。','変更',['変吏','変史','便更'],'変更'],[1,'新製品の','かいはつ','に成功した。','開発',['開登','開髪','関発'],'開発'],[3,'友人に','なぐさめて','もらった。','慰めて',['尉めて','慰かて','蔚めて'],'慰める'],[2,'計画を','しゅうせい','する。','修正',['修政','終正','秀正'],'修正'],[2,'','ゆうこう','な方法を考える。','有効',['有功','友効','有郊'],'有効'],[2,'景気が','かいふく','してきた。','回復',['回複','廻復','回腹'],'回復']];
+const MC=[[1,'新しい制度が来月から','される。','実施',['実験','実績','実感'],'実施 implement'],[1,'彼は仕事に','な態度で取り組んでいる。','真剣',['本物','確実','最新'],'真剣 serious'],[2,'資料を会議の前に','しておいてください。','配布',['配達','配置','配慮'],'配布 distribute'],[2,'この問題については、専門家の意見を','にしたい。','参考',['参照','参加','参上'],'参考'],[2,'売り上げが','に伸びている。','順調',['温暖','正常','素直'],'順調 smoothly'],[2,'二つの案の','と欠点を比べて決めた。','利点',['利益','利子','利用'],'利点 merit'],[3,'このデータは信頼性に','。','欠ける',['落ちる','外れる','抜ける'],'欠ける lack'],[3,'彼の行動は周りの人に大きな影響を','。','及ぼした',['及んだ','及べた','及がした'],'影響を及ぼす'],[1,'雨のため、試合は来週に','された。','延期',['延長','延滞','延命'],'延期 postpone']];
+const MP=[[2,'彼は','ささいな','ことで怒る。','小さな',['重要な','突然の','大げさな'],'ささいな = trivial'],[1,'届いた荷物を','さっそく','開けた。','すぐに',['ていねいに','こっそり','少しずつ'],'さっそく = at once'],[1,'電車が','まもなく','到着します。','もうすぐ',['ゆっくり','ちょうど','必ず'],'まもなく = soon'],[2,'','あいにく','、その日は都合が悪い。','残念ながら',['幸いにも','突然','いつも'],'あいにく = unfortunately'],[2,'','とりあえず','、これで始めましょう。','まず',['絶対に','ゆっくり','せっかく'],'とりあえず = for now'],[3,'','あやうく','事故になるところだった。','もう少しで',['運よく','ちょうど','まったく'],'あやうく = almost']];
+const MG=[[1,'子ども（　）、優しく話しかけた。','に対して',['をめぐって','にわたって','をはじめ'],'に対して：toward'],[1,'この地域では、三日間（　）雨が降り続いた。','にわたって',['に関して','にとって','をはじめ'],'にわたって：over a span'],[2,'新しい空港の建設（　）、意見が分かれている。','をめぐって',['に沿って','をはじめ','にすぎず'],'をめぐって：over (a dispute)'],[2,'調査の結果（　）、報告書を作成した。','に基づいて',['を問わず','にかかわらず','に限って'],'に基づいて：based on'],[2,'インターネット（　）世界中の人と交流できる。','を通じて',['をめぐって','にしたがって','に反して'],'を通じて：through'],[3,'彼は料理が下手（　）、卵も割れない。','どころか',['わりに','ものの','つつ'],'どころか：far from'],[2,'明日は大事な試験なので、遊んでいる（　）。','わけにはいかない',['ことはない','おそれがある','に違いない'],'わけにはいかない：cannot afford to'],[3,'上司の命令なので、行か（　）。','ざるを得ない',['ないでもない','ようがない','わけがない'],'ざるを得ない：have no choice but'],[1,'あの店はいつも混んでいるから、おいしい（　）。','に違いない',['おそれがある','わけにはいかない','ざるを得ない'],'に違いない：must be'],[3,'試験に合格した（　）、まだ就職先は決まっていない。','ものの',['おかげで','からこそ','ばかりに'],'ものの：although'],[2,'世界の人口は今も増え（　）。','つつある',['かねない','っぱなしだ','きれない'],'つつある：is in the process of'],[3,'このまま放っておくと、大きな問題になり（　）。','かねない',['かねる','ようがない','ぎみだ'],'かねない：might (bad)'],[3,'悲しい話を聞いて、泣か（　）。','ずにはいられない',['ようがない','わけがない','ことはない'],'ずにはいられない：cannot help'],[1,'足が痛くて（　）。','たまらない',['かねない','やむを得ない','きれない'],'てたまらない：unbearably'],[2,'彼は初心者（　）、とても上手だ。','にしては',['にとって','に対して','によって'],'にしては：for a ~'],[3,'春になった（　）、まだ朝晩は寒い。','とはいえ',['からには','につき','ことから'],'とはいえ：even though'],[3,'彼女の話し方は、丁寧（　）、冷たい感じがする。','というより',['といっても','とともに','とおりに'],'というより：rather than'],[1,'空港に着いた（　）、電話してください。','際に',['ついでに','うえに','ところに'],'際に：when'],[1,'台風が接近しており、大雨になる（　）。','おそれがある',['わけではない','はずがない','ことはない'],'おそれがある：there is a risk'],[2,'ドアを開けた（　）、犬が飛び出してきた。','とたん',['ついでに','うちに','たびに'],'たとたん：the moment'],[2,'結果が分かり（　）、すぐにご連絡します。','次第',['ながら','っぱなし','がち'],'次第：as soon as'],[2,'冬は運動不足になり（　）。','がちだ',['ようがない','きれない','かねる'],'がちだ：tend to'],[3,'うちの子（　）、そんなことをするはずがない。','に限って',['に比べて','に対して','にとって'],'に限って：of all people'],[2,'彼は英語（　）、中国語も話せる。','ばかりでなく',['どころでなく','せいでなく','ことなく'],'ばかりでなく：not only'],[2,'人口の増加（　）、住宅問題が深刻になってきた。','に伴って',['に反して','をめぐって','にかかわらず'],'に伴って：along with'],[2,'年齢（　）、誰でも参加できる。','を問わず',['に沿って','に応じて','にあたって'],'を問わず：regardless'],[3,'彼は一度も休む（　）、五年間働き続けた。','ことなく',['ものなく','わけなく','はずなく'],'ことなく：without ~ing'],[2,'契約書をよく読んだ（　）、サインしてください。','上で',['うえに','あげく','とたん'],'上で：after ~ing'],[1,'買い物の（　）、郵便局に寄った。','ついでに',['おかげで','せいで','ばかりに'],'ついでに：while at it']];
+const MR=[
+{id:'m0',jp:'お客様各位\nいつもご利用ありがとうございます。来月一日より、当店の営業時間を変更いたします。これまでは午前十時から午後八時まででしたが、今後は午前十一時から午後九時までとなります。夜遅くまで働くお客様が増えたため、閉店時間を遅くすることにいたしました。なお、定休日は水曜日のままです。',qs:[[1,'営業時間の変更について、正しいものはどれか。',['開店も閉店も一時間遅くなる。','開店だけ遅くなる。','閉店だけ遅くなる。','定休日が変わる。'],0,'十時→十一時、八時→九時。'],[2,'変更の理由は何か。',['夜遅くまで働く客が増えたから','他の店が遅くまで開けているから','売り上げが減ったから','店員が増えたから'],0,'理由は「夜遅くまで働くお客様が増えたため」。']]},
+{id:'m1',jp:'最近、本を読まない若者が増えていると言われる。しかし、私はそれほど心配していない。スマートフォンで文章を読む時間は、むしろ以前より長くなっているからだ。問題は、短い文章ばかりを読むため、長い文章を最後まで読む力が弱くなっていることだろう。そこで、毎日少しずつでも、一冊の本を読み進める習慣をつけたいものだ。',qs:[[2,'筆者は、若者の読書についてどう考えているか。',['文章を読む時間は減っていないが、長い文章を読む力が弱くなっている','文章を読む時間が減っているので心配だ','スマホで読むほうが本を読むより良い','短い文章を読む力が弱くなっている'],0,'「しかし」の後に主張。時間は長い、力が弱い。'],[3,'筆者が勧めていることは何か。',['毎日少しずつ一冊の本を読み進めること','スマホの利用時間を減らすこと','短い文章を毎日書くこと','長い本を一日で読み終えること'],0,'最後の文が主張。']]},
+{id:'m2',jp:'日本では、コンビニエンスストアの数が年々増えている。便利さが人気の理由だが、最近は、食品の売れ残りが問題になっている。賞味期限が近い食品は捨てられることが多いからだ。そこで、期限が近い商品を安く売って、捨てる量を減らそうとする店が出てきた。客にとっても店にとっても利益があるこの取り組みが、広がることが期待される。',qs:[[1,'「この取り組み」とは何か。',['期限が近い商品を安く売ること','コンビニの数を増やすこと','食品を捨てること','賞味期限を長くすること'],0,'直前の「そこで」の文。'],[2,'筆者の考えに合うのはどれか。',['店と客の両方に利益があるので広がってほしい','売れ残りの食品はすべて捨てるべきだ','コンビニは減らすほうがよい','賞味期限は気にしなくてよい'],0,'最後の文。「すべて」は言い過ぎ。']]},
+{id:'m3',jp:'仕事でミスをすると、人は落ち込み、次は失敗しないようにと緊張する。しかし、緊張しすぎると、かえって注意が散ってしまい、同じミスを繰り返すことがある。大切なのは、ミスを隠さずに周囲に伝え、原因を一緒に考えることだ。ミスは個人の問題ではなく、仕組みを見直す機会だと考えれば、気持ちも楽になる。',qs:[[2,'緊張しすぎるとどうなるか。',['同じミスを繰り返すことがある','仕事が早くなる','周囲に相談できる','仕組みが変わる'],0,'「かえって注意が散って…繰り返す」。'],[3,'筆者がいちばん言いたいことは何か。',['ミスは周囲と原因を考え、仕組みを見直す機会にするとよい','ミスをしないように常に緊張するべきだ','ミスは個人の責任なので隠さず謝るべきだ','ミスをしても気にしないほうがよい'],0,'「大切なのは」と最後の文。']]},
+{id:'m4',jp:'植物は、光に向かって伸びる性質がある。窓辺に置いた鉢植えの葉が、いつの間にか外のほうを向いているのは、そのためだ。これは、光が当たらない側の茎が速く成長し、光の当たる側へ曲がっていくからである。この性質を利用して、植物をまっすぐ育てたいときは、鉢を時々回して、全体に光が当たるようにするとよい。',qs:[[2,'葉が窓の外を向く理由は何か。',['光が当たらない側の茎が速く成長するから','光が当たる側の茎が速く成長するから','風が窓から入ってくるから','水が足りなくなるから'],0,'「これは…からである」。'],[1,'植物をまっすぐ育てるにはどうすればよいか。',['鉢を時々回す','窓から遠ざける','水を毎日多めにやる','暗い所に置く'],0,'最後の文。']]},
+{id:'m5',jp:'都市部では、車を持たない人が増えている。駐車場代や保険料などの費用が高いうえ、電車やバスが便利だからだ。一方、地方では車がなければ生活が成り立たないという人も多い。つまり、車が必要かどうかは、住んでいる場所によって大きく異なる。一つの基準で車の必要性を語ることは難しいと言えるだろう。',qs:[[1,'都市部で車を持たない人が増えている理由として、合っているものはどれか。',['費用が高く、公共交通が便利だから','車が危険だから','地方に引っ越す人が増えたから','車を作る会社が減ったから'],0,'「費用が高いうえ…便利だから」。'],[3,'筆者の考えに合うのはどれか。',['車の必要性は住む場所によって違うので、一つの基準では語れない','都市でも地方でも車は不要だ','地方の人は車を持つべきでない','車を持たない人のほうが多い'],0,'「つまり」以降。']]}
+];
+const MW={1:1,2:2,3:3},MDN={1:'易',2:'中',3:'難'};
+function miniBuild(){
+ let no=1;const mkv=(q,k,e)=>{const[d,pre,w,post,r,bad,fb]=e;const ch=SHF([r,...bad]);return{k,d,id:'mt:'+k+':'+(pre+w),ch,ans:[ch.indexOf(r)],parts:[pre,{u:w},post],fb,en:'',no:no++,ty:'言語知識'}};
+ const sections=[];
+ const a=SHF(MK)[0],b=SHF(MO)[0];
+ sections.push({q:1,items:[mkv(1,1,a)]},{q:2,items:[mkv(2,2,b)]});
+ sections.push({q:4,items:SHF(MC).slice(0,2).map(e=>{const[d,pre,post,r,bad,fb]=e;const ch=SHF([r,...bad]);return{k:4,d,id:'mt:c:'+pre+r,ch,ans:[ch.indexOf(r)],parts:[pre,BL,post],fb,en:'',no:no++,ty:'言語知識'}})});
+ sections.push({q:5,items:SHF(MP).slice(0,2).map(e=>mkv(5,5,e))});
+ sections.push({q:7,items:SHF(MG).slice(0,4).map(e=>{const[d,q,r,bad,fb]=e;const ch=SHF([r,...bad]);return{k:7,d,id:'mt:g:'+q,ch,ans:[ch.indexOf(r)],parts:[q.replace('（\u3000）',BL)],fb,en:'',no:no++,ty:'言語知識'}})});
+ const units=SHF(MR).slice(0,5).map(u=>({id:u.id,kind:'short',jp:u.jp,items:u.qs.map((q,qi)=>{const ch=SHF(q[2].map((t,i)=>({t,i})));return{no:no++,id:'mt:'+u.id+':'+qi,d:q[0],p:q[1],ch:ch.map(c=>c.t),ans:[ch.findIndex(c=>c.i===q[3])],k:'r',w:q[4],kind:'short',orig:{o:q[2],a:q[3]},ty:'読解'}})}));
+ return{sp:{part:'言語知識',title:'ミニ模試',guide:25},sections,groups:[{kind:'short',units}],startNo:1,endNo:no-1};
+}
+function miniHub(){
+ mount();review=false;T=null;ans={};scr.hidden=false;setSize();
+ const b=box();b.textContent='';
+ const o=newPage('tcover hub');const bd=el('div','tcb');o.p.append(bd);
+ bd.append(el('div','c1','ミニ模試　N2'));
+ bd.append(el('div','plan','言語知識 10問（文字・語彙 6 ＋ 文法 4）＋ 読解 10問。聴解なし。難しい問題ほど配点が高く、各セクションを 0〜60 に換算します。目安 25分。'));
+ const h=TS.mini.slice(-3);
+ if(h.length)bd.append(el('div','kst','前回まで：'+h.map(x=>x.t+'/120').join('　→　')));
+ bd.append(tl('始める　→',miniStart));
+ b.append(o.wr);top();
+}
+let miniQ=true;
+function miniStart(){
+ setSize();miniQ=RQF;RQF=false;
+ T={kind:'m',t:miniBuild(),t0:Date.now()};ans={};review=false;
+ const b=box();b.textContent='';
+ renderBooklet(b);rdRender(b);
+ const end=newPage('tend');const eb=el('div','tcb tendb');end.p.append(eb);
+ eb.append(el('div','ec','このページで問題は終わりです。'));
+ const lf=el('div','ec');lf.id='tmLeft';eb.append(lf);
+ eb.append(tl('やめ。提出する。',miniSubmit));
+ b.append(end.wr);paintMarks();top();
+}
+function miniSubmit(){
+ const sec=Math.round((Date.now()-T.t0)/1000);review=true;
+ const L=T.t.sections.flatMap(s=>s.items),Rd=T.t.groups.flatMap(g=>g.units.flatMap(u=>u.items)),all=[...L,...Rd];
+ const sc=arr=>{let e=0,m=0,c=0;arr.forEach(it=>{const w=MW[it.d];m+=w;if(it.ans.includes(ans[it.no])){e+=w;c++}});return{e,m,c,n:arr.length,s:Math.round(60*e/m)}};
+ const sl=sc(L),sr=sc(Rd),tot=sl.s+sr.s;
+ const dif={1:{c:0,n:0},2:{c:0,n:0},3:{c:0,n:0}};all.forEach(it=>{dif[it.d].n++;if(it.ans.includes(ans[it.no]))dif[it.d].c++});
+ const mn=Math.min(sl.s,sr.s);
+ const v=(tot>=66&&mn>=24)?['合格圏　PASS-range','pass']:(tot>=54&&mn>=19)?['ボーダー　BORDERLINE','bl']:['不合格圏　FAIL-range','fail'];
+ const proj=tot+30;
+ TS.mini.push({t:tot,d:Date.now()});if(TS.mini.length>30)TS.mini.shift();tsv();
+ const b=box();b.textContent='';
+ const rp=newPage('tres');const bd=el('div','tcb tendb');rp.p.append(bd);
+ bd.append(el('div','ec big','成　績'),el('div','ec','N2　ミニ模試'));
+ bd.append(el('div','score',tot+' / 120'));
+ bd.append(el('div','ec','言語知識 '+sl.s+'/60（'+sl.c+'/'+sl.n+'問）　読解 '+sr.s+'/60（'+sr.c+'/'+sr.n+'問）'));
+ bd.append(el('div','ec','所要時間 '+Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒（目安 25分）'));
+ bd.append(el('div','adv vd '+v[1],'判定：'+v[0]));
+ bd.append(el('div','kst','合格ライン（本番 90/180 の半分）＝ 60/120、各セクション 19/60 以上。20問は誤差が大きいので、安全のため 66 以上かつ各24以上で「合格圏」としています。聴解が 30/60 なら、本番換算の目安は約 '+proj+'/180（合格 90）。'));
+ const t=el('div','rtab');[1,2,3].forEach(d=>{const r=el('div','rr');r.append(el('span','','難しさ：'+MDN[d]+'（配点'+d+'）'),el('span','',dif[d].c+' / '+dif[d].n));t.append(r)});bd.append(t);
+ let adv='';if(dif[1].n-dif[1].c>=2)adv='易しい問題を2問以上落としています。合否を分けるのはここです。見直しの習慣をつけてください。';else if(dif[3].c===0&&dif[3].n>0)adv='難問は0点でも合格できます。易・中を確実に取る練習を続けてください。';else adv='易しい問題は取れています。この調子で、設問を先に読む、選択肢の「言い過ぎ」を消す、を続けてください。';
+ bd.append(el('div','adv',adv));
+ bd.append(tl('もう一度（新しい問題）',miniStart),tl('メニュー',miniHub));
+ b.append(rp.wr);
+ renderBooklet(b);rdRender(b);RQF=miniQ;paintMarks();
+ scr.querySelectorAll('.qi').forEach(d=>{const no=+d.dataset.no,it=all.find(x=>x.no===no);if(!it)return;
+  d.querySelectorAll('.cc').forEach(c=>{const i=+c.dataset.i;if(it.ans.includes(i))c.classList.add('rt');else if(ans[no]===i)c.classList.add('wr')});
+  if(ans[no]===undefined)d.classList.add('blank');
+  const dn=el('span','tg','［難しさ：'+MDN[it.d]+'］');d.querySelector('.stem').append(dn)});
+ top();
+}
+const btn3=$('courseMini');if(btn3)btn3.onclick=miniHub;
 const btn=$('courseTest');if(btn)btn.onclick=home;
+const btn2=$('courseReading');if(btn2)btn2.onclick=rdHub;
 })();
 
 q('mInfo').textContent=info();q('mPlan').textContent=plan();const remain=dl(),examToday=new Date().toDateString()===EXAM.toDateString();q('n2Countdown').textContent=examToday?'Exam day':remain===0?'Exam date passed':remain+' days to exam';
